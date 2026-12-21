@@ -36,8 +36,9 @@ pipeline {
 
         stage('Code Fetch') {
             steps {
-                checkout scm
                 script {
+                    def scmVars = checkout scm        // returns GIT_BRANCH, GIT_COMMIT, GIT_URL ...
+                    env.GIT_BRANCH = scmVars.GIT_BRANCH
                     env.GIT_SHORT = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
                     env.IMAGE_TAG = "${env.BUILD_NUMBER}-${env.GIT_SHORT}"
                 }
