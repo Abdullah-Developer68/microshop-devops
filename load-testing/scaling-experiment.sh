@@ -9,7 +9,7 @@ USERS=${1:-50}; SECS=${2:-240}
 NS=microshop
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${OUT:-$HOME/experiment}; mkdir -p "$OUT"
-APP=http://$(minikube ip 2>/dev/null || echo 192.168.49.2):30080
+APP=http://$(minikube ip 2>/dev/null | grep -E '^[0-9.]+$' || echo 192.168.49.2):30080
 
 locust_run() {   # $1 = phase name
   docker run --rm --network host --user "$(id -u):$(id -g)" \
