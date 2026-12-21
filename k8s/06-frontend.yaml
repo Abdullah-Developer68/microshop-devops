@@ -1,0 +1,62 @@
+# Frontend web UI: calls product-service and order-service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: microshop
+  labels: { app: frontend, tier: web }
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1           # create one new pod at a time
+      maxUnavailable: 0     # never drop below the desired replica count
+  minReadySeconds: 5
+  selector:
+    matchLabels: { app: frontend }
+  template:
+    metadata:
+      labels: { app: frontend }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5000"
+        prometheus.io/path: /metrics
+    spec:
+      containers:
+        - name: frontend
+          image: abdullah21186/microshop-frontend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 5000
+          envFrom:
+            - configMapRef: { name: microshop-config }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }     # HPA utilisation is measured against the request
+            limits: { cpu: 250m, memory: 192Mi }
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: microshop
+  labels: { app: frontend }
+spec:
+  type: NodePort
+  selector: { app: frontend }
+  ports:
+    - name: http
+      port: 5000
+      targetPort: http
+      nodePort: 30080

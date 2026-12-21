@@ -1,0 +1,68 @@
+# Ephemeral environment used by the Jenkins "Functional Testing" stage.
+# Runs the freshly built images + PostgreSQL + a Selenium Chrome node on one network.
+name: microshop-ft
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: microshop
+      POSTGRES_USER: microshop
+      POSTGRES_PASSWORD: microshop
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "microshop"]
+      interval: 3s
+      retries: 20
+    labels: [app=microshop]
+
+  product-service:
+    image: ${IMAGE_PREFIX:-abdullah21186/microshop}-product-service:${IMAGE_TAG:-latest}
+    environment: &dbenv
+      DB_HOST: postgres
+      DB_USER: microshop
+      DB_PASSWORD: microshop
+    depends_on:
+      postgres: { condition: service_healthy }
+    labels: [app=microshop]
+
+  order-service:
+    image: ${IMAGE_PREFIX:-abdullah21186/microshop}-order-service:${IMAGE_TAG:-latest}
+    environment:
+      <<: *dbenv
+      PRODUCT_SERVICE_URL: http://product-service:5001
+    depends_on:
+      postgres: { condition: service_healthy }
+    labels: [app=microshop]
+
+  frontend:
+    image: ${IMAGE_PREFIX:-abdullah21186/microshop}-frontend:${IMAGE_TAG:-latest}
+    environment:
+      PRODUCT_SERVICE_URL: http://product-service:5001
+      ORDER_SERVICE_URL: http://order-service:5002
+    depends_on: [product-service, order-service]
+    labels: [app=microshop]
+
+  selenium:
+    image: selenium/standalone-chrome:4.27.0
+    shm_size: 2gb
+    environment:
+      SE_NODE_MAX_SESSIONS: "1"
+    labels: [app=microshop]
+
+  functional-tests:
+    image: python:3.12-slim
+    profiles: [tests]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /work
+    environment:
+      HOME: /tmp
+      APP_URL: http://frontend:5000
+      SELENIUM_URL: http://selenium:4444/wd/hub
+    volumes:
+      - ./tests/functional:/work/tests
+      - ./reports/functional:/work/reports
+    command: >
+      sh -c "pip install --quiet --user -r tests/requirements.txt &&
+             python -m pytest tests -v -p no:cacheprovider
+             --junitxml=reports/junit.xml
+             --html=reports/functional-report.html --self-contained-html"
+    labels: [app=microshop]

@@ -1,0 +1,59 @@
+# Jenkins Configuration as Code (JCasC) - loaded at startup via CASC_JENKINS_CONFIG
+# ${...} values come from /etc/jenkins/jenkins-secrets.env (systemd EnvironmentFile)
+jenkins:
+  systemMessage: "MicroShop CI/CD server - configured with Jenkins Configuration as Code"
+  numExecutors: 2
+  mode: NORMAL
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          name: Lab Admin
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    url: "http://__PUBLIC_IP__:8080/"
+  timestamper:
+    allPipelines: true
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: dockerhub-creds
+              description: DockerHub personal access token (push images)
+              username: "${DOCKERHUB_USER}"
+              password: "${DOCKERHUB_TOKEN}"
+
+jobs:
+  - script: |
+      pipelineJob('microshop-cicd') {
+        description('MicroShop microservices CI/CD: GitHub -> build -> unit tests -> Docker images -> Selenium -> Minikube -> Prometheus/Grafana -> load test -> cleanup')
+        properties {
+          githubProjectUrl('https://github.com/Abdullah-Developer68/microshop-devops/')
+          pipelineTriggers {
+            triggers {
+              githubPush()
+            }
+          }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/Abdullah-Developer68/microshop-devops.git') }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }

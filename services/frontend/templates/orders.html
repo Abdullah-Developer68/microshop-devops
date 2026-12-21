@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Orders - MicroShop{% endblock %}
+{% block content %}
+<h2>Recent orders</h2>
+<table id="orders-table">
+  <thead><tr><th>#</th><th>Customer</th><th>Product</th><th>Qty</th><th>Total</th><th>Placed at</th></tr></thead>
+  <tbody>
+  {% for o in orders %}
+    <tr class="order-row">
+      <td>{{ o.id }}</td><td class="order-customer">{{ o.customer }}</td><td>{{ o.product_name }}</td>
+      <td>{{ o.quantity }}</td><td>${{ '%.2f' % o.total }}</td><td>{{ o.created_at[:19] }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" id="no-orders">No orders yet</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Add product - MicroShop{% endblock %}
+{% block content %}
+<h2>Add a product</h2>
+<form class="inline" id="product-form" method="post">
+  <label>Name <input id="name" name="name"></label>
+  <label>Price <input id="price" name="price" type="number" step="0.01"></label>
+  <label>Stock <input id="stock" name="stock" type="number" value="10"></label>
+  <button id="save-product" type="submit">Save product</button>
+</form>
+{% endblock %}

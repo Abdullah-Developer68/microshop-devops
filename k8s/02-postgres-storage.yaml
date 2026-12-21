@@ -1,0 +1,32 @@
+# PersistentVolume backed by a directory on the Minikube node
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: microshop-postgres-pv
+  labels:
+    app: postgres
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  hostPath:
+    path: /data/microshop-postgres
+    type: DirectoryOrCreate
+---
+# Claim used by the PostgreSQL Deployment
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+  namespace: microshop
+spec:
+  storageClassName: manual
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+  selector:
+    matchLabels:
+      app: postgres

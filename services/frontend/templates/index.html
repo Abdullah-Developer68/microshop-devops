@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Products - MicroShop{% endblock %}
+{% block content %}
+<h2>Product catalogue</h2>
+<table id="products-table">
+  <thead><tr><th>ID</th><th>Name</th><th>Unit price</th><th>Price for 10 (bulk)</th><th>In stock</th></tr></thead>
+  <tbody>
+  {% for p in products %}
+    <tr class="product-row" data-id="{{ p.id }}">
+      <td>{{ p.id }}</td><td class="product-name">{{ p.name }}</td>
+      <td>${{ '%.2f' % p.price }}</td>
+      <td>{% if p.bulk_price %}${{ '%.2f' % p.bulk_price }}{% else %}-{% endif %}</td>
+      <td class="product-stock">{{ p.stock }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Place an order</h2>
+<form class="inline" id="order-form" method="post" action="{{ url_for('place_order') }}">
+  <label>Customer <input id="customer" name="customer" required></label>
+  <label>Product
+    <select id="product" name="product_id">
+      {% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Quantity <input id="quantity" name="quantity" type="number" min="1" value="1"></label>
+  <button id="place-order" type="submit">Place order</button>
+</form>
+{% endblock %}

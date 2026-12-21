@@ -1,0 +1,78 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  MicroShop DevOps lab - single EC2 host running Jenkins, Docker, Minikube,
+  Prometheus and Grafana for the CI/CD and monitoring lab project.
+
+Parameters:
+  InstanceType:
+    Type: String
+    Default: m7i-flex.large
+    Description: Largest Free Tier eligible type (2 vCPU / 8 GiB); a swap file is added by the setup script
+  AdminCidr:
+    Type: String
+    Description: Your public IP in CIDR form (SSH and Jenkins UI access)
+  SshPublicKey:
+    Type: String
+    Description: Public key material for the EC2 key pair
+  UbuntuAmi:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+
+Resources:
+  LabKeyPair:
+    Type: AWS::EC2::KeyPair
+    Properties:
+      KeyName: microshop-lab-key
+      PublicKeyMaterial: !Ref SshPublicKey
+
+  LabSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: MicroShop lab - SSH and Jenkins from admin IP, Jenkins webhook from GitHub
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref AdminCidr, Description: SSH from admin }
+        - { IpProtocol: tcp, FromPort: 8080, ToPort: 8080, CidrIp: !Ref AdminCidr, Description: Jenkins UI from admin }
+        # GitHub webhook source ranges (from https://api.github.com/meta "hooks")
+        - { IpProtocol: tcp, FromPort: 8080, ToPort: 8080, CidrIp: 192.30.252.0/22, Description: GitHub hooks }
+        - { IpProtocol: tcp, FromPort: 8080, ToPort: 8080, CidrIp: 185.199.108.0/22, Description: GitHub hooks }
+        - { IpProtocol: tcp, FromPort: 8080, ToPort: 8080, CidrIp: 140.82.112.0/20, Description: GitHub hooks }
+        - { IpProtocol: tcp, FromPort: 8080, ToPort: 8080, CidrIp: 143.55.64.0/20, Description: GitHub hooks }
+        - { IpProtocol: tcp, FromPort: 8080, ToPort: 8080, CidrIp: 9.234.106.48/28, Description: GitHub hooks }
+        - { IpProtocol: tcp, FromPort: 8080, ToPort: 8080, CidrIp: 9.234.98.160/28, Description: GitHub hooks }
+        - { IpProtocol: tcp, FromPort: 8080, ToPort: 8080, CidrIp: 9.234.98.176/28, Description: GitHub hooks }
+      Tags:
+        - { Key: Name, Value: microshop-lab-sg }
+
+  LabInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref UbuntuAmi
+      InstanceType: !Ref InstanceType
+      KeyName: !Ref LabKeyPair
+      SecurityGroupIds: [!GetAtt LabSecurityGroup.GroupId]
+      MetadataOptions:
+        HttpTokens: required
+        HttpPutResponseHopLimit: 2
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeSize: 40, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+      Tags:
+        - { Key: Name, Value: microshop-devops-lab }
+
+  LabEip:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      InstanceId: !Ref LabInstance
+      Tags:
+        - { Key: Name, Value: microshop-lab-eip }
+
+Outputs:
+  InstanceId:
+    Value: !Ref LabInstance
+  PublicIp:
+    Value: !Ref LabEip
+  JenkinsUrl:
+    Value: !Sub "http://${LabEip}:8080"
+  WebhookUrl:
+    Value: !Sub "http://${LabEip}:8080/github-webhook/"
