@@ -94,10 +94,3 @@ def test_footer_shows_version_and_pod(driver, app_url):
     driver.get(app_url + "/")
     assert driver.find_element(By.ID, "app-version").text != ""
     assert driver.find_element(By.ID, "pod-name").text != ""
-
-
-def test_promo_banner_mentions_v3(driver, app_url):
-    """DELIBERATELY FAILING check (failure-handling demo, reverted in the next commit)."""
-    driver.get(app_url + "/")
-    banner = driver.find_element(By.ID, "promo-banner").text
-    assert "v3" in banner, f"unexpected promo banner text: {banner!r}"
