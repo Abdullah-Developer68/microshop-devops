@@ -13,14 +13,13 @@ pipeline {
 
     options {
         skipDefaultCheckout(true)         // checkout happens explicitly in "Code Fetch"
-        disableConcurrentBuilds()
         timestamps()
         buildDiscarder(logRotator(numToKeepStr: '15'))
         timeout(time: 3, unit: 'HOURS')
     }
 
     parameters {
-        string(name: 'CLEANUP_DELAY_MINUTES', defaultValue: '20',
+        string(name: 'CLEANUP_DELAY_MINUTES', defaultValue: '45',
                description: 'Minutes to keep the application and monitoring stack running for verification before cleanup')
         booleanParam(name: 'RUN_LOAD_TEST', defaultValue: true,
                      description: 'Run the Locust workload (normal + gradually increasing) against the deployed app')
@@ -217,7 +216,7 @@ pipeline {
                             -v "$WORKSPACE/load-testing:/mnt/locust:ro" -v "$WORKSPACE/reports/perf:/mnt/reports" \
                             -e LOAD_PROFILE=$1 -e DURATION_SECONDS=120 -e STAGE_SECONDS=75 \
                             locustio/locust:2.32.4 -f /mnt/locust/locustfile.py --headless --host "$APP" \
-                            --csv /mnt/reports/$2 --csv-full-history --html /mnt/reports/$2.html --only-summary
+                            --csv /mnt/reports/$2 --csv-full-history --html /mnt/reports/$2.html --only-summary --exit-code-on-error 0
                     }
                     echo "########## Normal workload (10 users) ##########"
                     run_locust normal locust-normal

@@ -2,7 +2,7 @@
 # Sends one request per 0.5 s to the frontend and logs HTTP status, version and serving pod.
 # Used to prove the app stays available during pod failure and rolling updates.
 # Usage: availability-probe.sh <url> <duration-seconds>
-URL=${1:-http://$(minikube ip):30080}; DURATION=${2:-120}
+URL=${1:-http://$(minikube ip 2>/dev/null || echo 192.168.49.2):30080}; DURATION=${2:-120}
 END=$(( $(date +%s) + DURATION )); ok=0; fail=0
 while [ "$(date +%s)" -lt "$END" ]; do
   body=$(curl -s -m 3 -w '\n%{http_code}' "$URL/")

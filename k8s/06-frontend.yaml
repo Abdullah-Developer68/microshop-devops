@@ -45,6 +45,10 @@ spec:
             initialDelaySeconds: 15
             periodSeconds: 10
             failureThreshold: 3
+          lifecycle:
+            preStop:          # let the endpoint be removed from the Service before shutdown
+              exec: { command: ["sleep", "5"] }
+      terminationGracePeriodSeconds: 30
 ---
 apiVersion: v1
 kind: Service

@@ -1,19 +1,54 @@
 """PostgreSQL data access for the order service."""
 import os
+import threading
+from contextlib import contextmanager
 
 import psycopg2
 import psycopg2.extras
+from psycopg2 import pool
 
 
+_pool = None
+_pool_lock = threading.Lock()
+
+
+def _get_pool():
+    """One ThreadedConnectionPool per process (gunicorn worker) - reuses PostgreSQL connections.
+
+    Corrective action: the first version opened a new connection for every query, which made
+    PostgreSQL fork a backend per request and dominated CPU under load.
+    """
+    global _pool
+    if _pool is None:
+        with _pool_lock:
+            if _pool is None:
+                _pool = pool.ThreadedConnectionPool(
+                    minconn=1,
+                    maxconn=int(os.getenv("DB_POOL_MAX", "8")),
+                    host=os.getenv("DB_HOST", "localhost"),
+                    port=int(os.getenv("DB_PORT", "5432")),
+                    dbname=os.getenv("DB_NAME", "microshop"),
+                    user=os.getenv("DB_USER", "microshop"),
+                    password=os.getenv("DB_PASSWORD", "microshop"),
+                    connect_timeout=3,
+                )
+    return _pool
+
+
+@contextmanager
 def _conn():
-    return psycopg2.connect(
-        host=os.getenv("DB_HOST", "localhost"),
-        port=int(os.getenv("DB_PORT", "5432")),
-        dbname=os.getenv("DB_NAME", "microshop"),
-        user=os.getenv("DB_USER", "microshop"),
-        password=os.getenv("DB_PASSWORD", "microshop"),
-        connect_timeout=3,
-    )
+    """Borrow a pooled connection for one transaction (commit on success, rollback on error)."""
+    db_pool = _get_pool()
+    conn = db_pool.getconn()
+    broken = False
+    try:
+        with conn:
+            yield conn
+    except (psycopg2.OperationalError, psycopg2.InterfaceError):
+        broken = True
+        raise
+    finally:
+        db_pool.putconn(conn, close=broken or bool(conn.closed))
 
 
 def _row(row):

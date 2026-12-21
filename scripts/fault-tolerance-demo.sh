@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Simulates the unexpected termination of application pods and shows self-healing.
 set -u
-NS=microshop; URL=http://$(minikube ip):30080
+NS=microshop; URL=http://$(minikube ip 2>/dev/null || echo 192.168.49.2):30080
 echo "### Pods before failure"; kubectl -n $NS get pods -l 'app in (frontend,product-service)' -o wide
 "$(dirname "$0")/availability-probe.sh" "$URL" 60 > /tmp/fault-probe.log &
 PROBE=$!
