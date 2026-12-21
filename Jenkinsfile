@@ -129,7 +129,7 @@ pipeline {
             steps {
                 sh '''
                     rm -rf reports/functional && mkdir -p reports/functional/screenshots
-                    docker compose up -d --wait postgres product-service order-service frontend selenium
+                    docker compose up -d --wait --quiet-pull postgres product-service order-service frontend selenium
                     docker compose ps
                     docker compose run --rm functional-tests
                 '''

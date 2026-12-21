@@ -60,9 +60,11 @@ services:
     volumes:
       - ./tests/functional:/work/tests
       - ./reports/functional:/work/reports
-    command: >
-      sh -c "pip install --quiet --user -r tests/requirements.txt &&
-             python -m pytest tests -v -p no:cacheprovider
-             --junitxml=reports/junit.xml
-             --html=reports/functional-report.html --self-contained-html"
+    command:
+      - sh
+      - -c
+      - >-
+        pip install --quiet --user --no-warn-script-location -r tests/requirements.txt &&
+        python -m pytest tests -v -p no:cacheprovider --junitxml=reports/junit.xml
+        --html=reports/functional-report.html --self-contained-html
     labels: [app=microshop]
